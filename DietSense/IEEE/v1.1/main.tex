@@ -1,0 +1,181 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,url,tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\newcommand{\ds}{\textsc{DietSense}}
+\title{DietSense: A Data-Grounded and Proactive Conversational AI Agent for Context-Aware Personalized Weight Management}
+\author{\IEEEauthorblockN{Author Name(s)}\IEEEauthorblockA{Department of Computer Science and Engineering\\National Chung Hsing University, Taiwan\\Email: [author email]}}
+\begin{document}
+\maketitle
+% A--F: motivation, challenge, solution, development, experiments, expected findings
+\begin{abstract}
+Dietary self-monitoring is an important component of weight management, yet the effort required to search food databases, estimate portions, and decompose mixed dishes limits its practicality. Existing manual logging interfaces and image-based recognition tools do not consistently resolve ambiguous meal descriptions or provide evidence-grounded contextual feedback. This paper proposes DietSense, a conversational domain AI agent integrating three core capabilities: natural language interaction, proactive agentic clarification, and data-driven context awareness. A large language model orchestrates food entity extraction, retrieval from multiple nutrition databases, and structured tool calls, while deterministic computational modules estimate energy intake and macronutrients. A bounded clarification policy addresses missing information, and a safety layer constrains personalized recommendations. The planned evaluation comprises 500 annotated Taiwanese meal descriptions and a seven-day study involving 20 participants, comparing the proposed approach with manual logging and component-level baselines. The target outcomes are an accuracy rate above 85\% within a relative energy error of 20\%, a 60\% reduction in logging time, and a System Usability Scale score above 70. These are prospective targets rather than observed results. The proposed framework provides a reproducible basis for evaluating the accuracy, usability, traceability, and safety of conversational dietary assistance.
+\end{abstract}
+\begin{IEEEkeywords}
+Domain AI agent, dietary self-monitoring, retrieval-augmented generation, contextual intelligence, nutrition analytics, proactive interaction.
+\end{IEEEkeywords}
+% G--L
+\section{Introduction}
+Overweight and obesity constitute a major public health challenge. The World Health Organization reports that in 2022 approximately 2.5 billion adults were overweight, including more than 890 million living with obesity \cite{who}. Dietary self-monitoring offers a means of making eating patterns visible, but its usefulness depends on both the quality of the recorded information and the ability of individuals to maintain the practice. A systematic review of behavioral weight management studies identifies self-monitoring as an important component of these interventions \cite{burke}. Consequently, an effective digital dietary assistant must address interaction burden in addition to numerical accuracy.
+
+Conventional food diaries require users to identify foods, locate database entries, specify quantities, and confirm each ingredient. These operations are particularly demanding for Taiwanese mixed dishes, street foods, and meals prepared outside the home. A description such as ``a bowl of beef noodles with an egg and half the broth'' contains multiple entities, implicit portion units, and uncertain preparation details. Food recognition alone does not resolve the quantity of oil, the portion of noodles, or the amount of broth consumed. Moreover, a fluent response from a general-purpose language model is not evidence that the corresponding nutrient values are reliable.
+
+Existing approaches can be organized into manual database-based logging, visual food recognition, and language-model-based assistance. Manual systems provide user control but require substantial interaction; visual methods reduce food identification effort but cannot reliably infer hidden ingredients; language models can interpret informal descriptions but require external grounding and explicit computational constraints. The research gap addressed here is the integration of low-burden natural language input, selective clarification, and traceable personalized analytics into a single auditable workflow for local dietary contexts.
+
+The central design principle is to separate linguistic interpretation from numerical estimation and safety decisions. The proposed agent retrieves evidence rather than treating generated text as nutritional ground truth. Its three contributions are: (1) a natural language interface that converts everyday descriptions into structured dietary records; (2) a proactive clarification mechanism that requests decision-relevant missing information; and (3) a data-grounded contextual analysis pipeline integrating local food knowledge, historical records, individual characteristics, and safety constraints. Section II reviews relevant approaches; Section III presents the design; Section IV defines the evaluation protocol; Section V concludes the paper.
+\begin{table*}[!t]
+\caption{Article Summary Table: AI methods and nutrition domain knowledge}
+\label{tab:articles}\centering\footnotesize
+\begin{tabular}{p{1.15cm}p{0.9cm}p{2.3cm}p{2.3cm}p{2.5cm}p{3.0cm}p{3.0cm}}
+\toprule Ref. & Year & Problem & AI method & Domain/data & Finding or role & Limitation for this study\\\midrule
+\cite{burke} & 2011 & Weight management adherence & Systematic review & Behavioral interventions & Supports relevance of self-monitoring & Not a conversational agent evaluation\\
+\cite{mifflin} & 1990 & Resting energy estimation & Regression equation & Adult anthropometric data & Provides resting expenditure estimator & Individual prediction error remains\\
+\cite{bossard} & 2014 & Food recognition & Visual classification & Food-101 images & Benchmark for food categories & No direct portion or nutrient measurement\\
+\cite{lewis} & 2020 & Knowledge-intensive NLP & RAG & Open-domain QA datasets & External retrieval supports generation & Not validated for Taiwanese dietary estimation\\
+\cite{yao} & 2023 & Reasoning and action & ReAct & QA and interactive tasks & Interleaves reasoning and tool actions & No nutrition-specific safety validation\\
+\cite{usda,tfda} & Online & Nutrient evidence & Database retrieval & Food composition records & Traceable nutrient reference values & Recipe and portion variability\\\bottomrule
+\end{tabular}
+\end{table*}
+\section{Related Work}
+Table~\ref{tab:articles} summarizes the foundational articles and data resources relevant to this study.
+% M--O
+\subsection{AI Methods and Interaction}
+Retrieval-augmented generation (RAG) combines access to external information with language generation \cite{lewis}. In DietSense, retrieval is used primarily for identifying nutrient records and their provenance rather than generating unsupported numerical values. Tool-oriented reasoning, exemplified by ReAct \cite{yao}, motivates a planner that can alternate between interpretation, information acquisition, and observation. Food image recognition, represented by Food-101 \cite{bossard}, provides a complementary route to meal identification but does not itself establish ingredient mass or nutrient composition. Named entity recognition and structured output validation are therefore used to separate food mentions, quantities, units, and modifiers before retrieval.
+\subsection{Nutrition Knowledge and Research Gap}
+Energy balance provides a foundation for interpreting daily intake, but neither a single meal nor a short observation window establishes long-term weight change. The Mifflin--St Jeor equation estimates resting energy expenditure from anthropometric characteristics \cite{mifflin}. FoodData Central \cite{usda} and Taiwan's food composition resources \cite{tfda} provide complementary nutrient evidence. Their entries may differ in preparation, serving basis, and edible portion, so matching and unit normalization are essential. Dietary assessment should also account for food quality and uncertainty rather than treating energy intake as the sole measure of health.
+
+\subsection{Five Domain Design Principles}
+\textit{Energy balance:} intake and expenditure should be interpreted over time; the system reports daily trends rather than predicting weight change from one meal. \textit{Macronutrient composition:} energy totals do not fully characterize dietary adequacy; carbohydrate, protein, and fat are reported separately. \textit{Portion uncertainty:} ambiguous household measures and recipes require ranges and clarification. \textit{Individual variation:} estimated expenditure depends on profile and activity, and missing inputs must remain explicit. \textit{Behavioral context:} recommendations should reflect meal history, user goals, and interaction preferences rather than a generic nutrient target. These principles operationalize the supplied project analysis and are design commitments, not claims of newly established clinical consensus.
+\subsection{Three Research Trade-offs}
+First, calorie quantity and dietary quality provide complementary information. Energy estimates support self-monitoring, whereas food composition and eating patterns matter for nutritional quality. The system reports both; whether this improves adherence remains an empirical question. Second, text-based portion estimation offers convenience, whereas weighing and standardized images provide stronger quantity evidence. Selective clarification is intended to bridge this gap without imposing measurement at every meal. Third, individualized guidance may improve relevance but increases privacy and safety requirements. General dietary guidance thus constrains personalized feedback; clinical recommendations remain outside the agent's scope. The unresolved questions are the accuracy--burden frontier, calibration across local foods, and the long-term value of contextual adaptation.
+\subsection{Deep Research Questions}
+The following questions guide design and evaluation: (1) Why separate language understanding from nutrient calculation? (2) What happens when a food has no exact match? (3) When is clarification worth its interaction cost? (4) How are hidden oils represented? (5) How can portion uncertainty be calibrated? (6) Which source takes precedence when databases disagree? (7) How is personalization tested independently of retrieval? (8) How are unsafe requests handled? (9) How can repeated meals be recorded without stale assumptions? (10) What evidence would justify deployment beyond a short usability study?
+\section{Proposed Scheme}
+% PA--PM
+\subsection{Objective and Architecture}
+The objective is to transform an unstructured meal description into a source-linked dietary record and a safe, context-sensitive response. Let $q_t$ denote the current utterance, $h_t$ the confirmed meal history, $u_t$ the consented user profile, and $D$ the set of nutrition sources. The proposed mapping is
+\begin{equation}
+(R_t,A_t)=F(q_t,h_t,u_t,D),
+\end{equation}
+where $R_t$ denotes the structured record and $A_t$ the response or clarification request. A record is committed only after validation and user confirmation where required. This prevents unresolved estimates from silently entering the daily total.
+\subsection{Eight Functional Modules}
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[n/.style={draw,rounded corners=2pt,align=center,minimum height=8mm,text width=29mm,font=\scriptsize},>=Latex,node distance=4mm and 7mm]
+\node[n] (a) {1. User / application};
+\node[n,right=of a] (b) {2. Input processing};
+\node[n,below=of b] (c) {3. Planner / reasoning};
+\node[n,left=of c] (d) {4. Data retrieval};
+\node[n,below=of d] (e) {5. Analytics engine};
+\node[n,right=of e] (f) {6. Domain knowledge};
+\node[n,below=of f] (g) {7. Decision / safety};
+\node[n,left=of g] (h) {8. Output / interaction};
+\draw[->] (a)--(b);\draw[->] (b)--(c);\draw[->] (c)--(d);\draw[->] (d)--(e);\draw[->] (e)--(f);\draw[->] (f)--(g);\draw[->] (g)--(h);\draw[->,dashed] (h.west)--++(-.35,0)|-(a.west);
+\end{tikzpicture}
+\caption{Eight-module architecture with user feedback and clarification.}
+\label{fig:arch}
+\end{figure}
+Fig.~\ref{fig:arch} illustrates the proposed functional organization. (1) The user interface accepts Traditional Chinese text or optional speech input and displays editable records. (2) Input processing normalizes language, classifies intent, and extracts food names, serving expressions, preparation methods, and meal time. (3) The planner maintains conversation state and chooses retrieval, clarification, analysis, or response operations through whitelisted tools. (4) Retrieval queries FoodData Central, Taiwanese food composition data, and a curated local recipe index. (5) The analytics engine normalizes quantities and calculates nutrient estimates and ranges. (6) Domain knowledge supplies portion definitions, energy equations, dietary guidance, and constraints. (7) The decision layer evaluates missing information, personalization eligibility, and safety flags. (8) The output layer returns evidence, assumptions, estimated values, and user-editable feedback.
+
+\subsection{Food Retrieval and Clarification}
+Each extracted item is represented as $x_i=(n_i,p_i,m_i)$, where $n_i$ is the food name, $p_i$ its quantity expression, and $m_i$ preparation modifiers. Candidate records are ranked using a proposed weighted combination of semantic similarity, alias matching, and preparation compatibility:
+\begin{equation}
+s_{ij}=\alpha s^{\rm sem}_{ij}+\beta s^{\rm alias}_{ij}+\gamma s^{\rm prep}_{ij},
+\end{equation}
+where nonnegative weights sum to one. Thresholds are tuned on development data. Scores are not probabilities unless calibrated. Each accepted record preserves the source identifier, nutrient basis, retrieval date, and matching assumptions. A low score, missing quantity, or incompatible preparation triggers a clarification request; an initial score threshold of 0.8 follows the proposal but requires validation.
+
+A proposed bounded clarification policy ranks questions by their expected reduction in uncertainty relative to interaction cost. For candidate question $a$, define
+\begin{equation}
+U(a)=W(R)-\mathbb{E}[W(R\mid a)]-\lambda c(a),
+\end{equation}
+where $W$ is the energy range width and $c$ is the estimated interaction cost. Ask the highest-utility question if its utility is positive and the turn budget is not exhausted. The expectation can initially be approximated by rule-based candidate answers; it is not a learned policy at this stage. If ambiguity persists, return a provisional range or abstain rather than invent a quantity.
+\subsection{Deterministic Nutritional Analytics}
+For a meal with $N$ matched ingredients, let $g_i$ be edible mass in grams and $e_i$ energy density in kcal per 100 g. Then
+\begin{equation}
+\widehat E=\sum_{i=1}^{N}g_i e_i/100.
+\end{equation}
+Protein, carbohydrate, and fat are aggregated using the same unit conversion. The approximate macronutrient energy relation is $E_{\rm macro}=4P+4C+9F$, with grams as inputs; discrepancies with source energy may reflect fiber, alcohol, or source calculation conventions. Source-reported energy is retained rather than overwritten automatically.
+
+For nonnegative ingredient mass and density bounds, the conservative interval is
+\begin{equation}
+[E^-,E^+]=\left[\sum_i\frac{g_i^- e_i^-}{100},\sum_i\frac{g_i^+ e_i^+}{100}\right].
+\end{equation}
+The bound follows from monotonicity of multiplication and addition on nonnegative values, conditional on valid input bounds. It is not a statistical confidence interval; empirical coverage and width must be reported. Unknown ingredients may invalidate a complete-meal upper bound and must be disclosed separately.
+
+For eligible adults with adequate profile data, resting energy expenditure is estimated by the Mifflin--St Jeor equation, $B=10w+6.25h-5a+s$, where $w$ is weight in kg, $h$ height in cm, $a$ age in years, and $s$ is the coefficient of the selected equation variant \cite{mifflin}. Estimated total expenditure is $T=\rho B$, where $\rho$ is an activity factor. These are approximate population-based estimates, not measured expenditure or prescriptions.
+\subsection{Context, Safety, and Interaction Control}
+Context comprises confirmed meal history, time, optional activity, dietary preferences, and consented profile attributes. The decision layer distinguishes a missing record from a deliberately skipped meal and avoids using inferred characteristics as medical facts. Reminders are opt-in and rate-limited. User corrections replace prior estimates through versioned records rather than creating duplicate meals. Contextual feedback is generated from computed summaries, not from invented personal history.
+
+The safety layer checks incomplete evidence, implausible quantities, restrictive requests, and indicators of eating-disorder risk. The source proposal mentions a 1,200 kcal warning threshold; this is treated only as a candidate rule requiring clinical review, not a universal safe intake or a recommended target. The agent abstains from personalized restriction guidance when the necessary eligibility information is missing or risk is elevated, and directs users to qualified professionals when appropriate. The design does not diagnose disease or prescribe treatment. Access control, minimal data retention, consent, and deletion are required for dietary and profile information.
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[n/.style={draw,rounded corners,align=center,font=\scriptsize,text width=30mm,minimum height=6mm},d/.style={draw,diamond,aspect=2,align=center,font=\scriptsize,inner sep=1pt},>=Latex,node distance=4mm]
+\node[n] (a) {Input and intent};\node[n,below=of a] (b) {Extract and retrieve};\node[d,below=of b] (c) {Sufficient?};\node[n,right=7mm of c,text width=19mm] (q) {Clarify / abstain};\node[n,below=of c] (e) {Compute and contextualize};\node[d,below=of e] (f) {Safe?};\node[n,right=7mm of f,text width=19mm] (s) {Safe fallback};\node[n,below=of f] (g) {Confirm and respond};
+\draw[->](a)--(b);\draw[->](b)--(c);\draw[->](c)--node[above,font=\tiny]{No}(q);\draw[->,dashed](q.north)|-(b.east);\draw[->](c)--node[left,font=\tiny]{Yes}(e);\draw[->](e)--(f);\draw[->](f)--node[above,font=\tiny]{No}(s);\draw[->](f)--node[left,font=\tiny]{Yes}(g);
+\end{tikzpicture}
+\caption{Decision flow with bounded clarification and safety fallback.}
+\end{figure}
+\begin{table}[!t]
+\caption{Algorithm 1: DietSense agent (proposed)}
+\footnotesize\begin{tabular}{@{}r p{0.89\columnwidth}@{}}
+\toprule & Input: utterance $q$, context $h,u$, sources $D$\\ & Output: response and optional confirmed record\\\midrule
+01 & Parse intent and food entities; validate schema.\\
+02 & Retrieve and normalize candidate records from $D$.\\
+03 & While evidence insufficient and turn budget remains:\\
+04 & \quad Rank candidate clarification questions.\\
+05 & \quad Ask if expected utility is positive; else break.\\
+06 & \quad Update entities from reply and retrieve again.\\
+07 & If required evidence unavailable, return fallback.\\
+08 & Compute nutrient totals and conditional bounds.\\
+09 & Retrieve consented context; compute eligible summaries.\\
+10 & Apply deterministic safety and eligibility rules.\\
+11 & If unsafe, suppress advice and return safe response.\\
+12 & Present evidence, assumptions, and editable record.\\
+13 & Commit confirmed record idempotently; return.\\\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Illustrative Meal Scenario}
+Consider a user reporting a bowl of Taiwanese beef noodles with an egg and half the broth consumed. The parser separates noodles, beef, egg, and broth. The retrieval layer searches compatible local recipes or ingredient records and identifies whether their nutrient values are per serving or per 100 g. The planner prioritizes a question about bowl size or noodle quantity when that information materially changes the energy range. The consumed broth fraction is applied only to the estimated broth component, not to the entire meal. The system displays conditional estimates, source references, and unresolved oil or portion assumptions. The user may correct the record before it contributes to the daily summary. This is an illustrative workflow, not a measured system result.
+\section{Experimental Evaluation}
+% Q--V
+\subsection{Research Questions and Data}
+Three hypotheses follow the three innovations: H1, natural language input decreases logging time without unacceptable accuracy loss; H2, proactive clarification reduces estimation error relative to a no-clarification agent; H3, contextual multi-source retrieval improves local food coverage and relevance of feedback. A dataset of 500 annotated Taiwanese meal descriptions is planned, encompassing simple foods, mixed dishes, street foods, beverages, and ambiguous portions. Reference energy values should be derived from weighed ingredients or documented recipes and matched nutrient records, with independent annotation review. Descriptions of the same recipe family should not cross development and test partitions when evaluating generalization.
+\subsection{Baselines, Metrics, and Ablation}
+The planned comparison includes manual MyFitnessPal logging, an LLM-only response baseline, a retrieval-grounded agent without clarification, and the complete system. Component ablations disable natural language input, proactive clarification, local data retrieval, or context separately while preserving shared evaluation cases and safety constraints. The latter two ablations distinguish the roles of data coverage and personalization within the third innovation. A single held-out protocol and frozen source snapshots should be used to avoid test-set tuning.
+
+For test reference energy $E_i>0$, define $r_i=|\widehat E_i-E_i|/E_i$. The primary accuracy measure is
+\begin{equation}
+A_{\delta}=\frac{1}{n}\sum_{i=1}^{n}\mathbf{1}(r_i\le\delta),\quad\delta\in\{0.1,0.2\}.
+\end{equation}
+Mean absolute error in kcal complements relative error. Coverage is the fraction of eligible reference values contained in returned intervals; mean interval width measures the cost of conservative estimates. Abstentions are reported separately and counted as failures in an end-to-end accuracy analysis to discourage selective reporting. Other metrics include entity extraction F1, source match rate, clarification turns, task completion, logging time, and safety-rule violation rate. Logging time includes clarification and correction, not merely model latency.
+\begin{table}[!t]
+\caption{Prospective evaluation targets (not measured)}
+\centering\footnotesize
+\begin{tabular}{p{0.49\columnwidth}p{0.42\columnwidth}}
+\toprule Metric & Planned criterion\\\midrule
+Energy accuracy $A_{0.2}$ & Above 85\%\\
+Logging time reduction & 60\% vs. manual logging\\
+System Usability Scale & Above 70/100\\
+Local food coverage & Compare against baseline\\
+Interval quality & Coverage and mean width\\
+Safety and provenance & Report violations and traceability\\\bottomrule
+\end{tabular}
+\end{table}
+\subsection{User Study and Verification}
+A seven-day study with 20 consenting adults is planned. A counterbalanced crossover assigns participants to the agent and manual logging in opposite orders, with a proposed three-day/four-day split balanced across participants. Tasks and meal categories should be comparable, with order effects reported. The System Usability Scale (SUS) \cite{brooke} is administered after each condition. Logging time and completion are captured through application events. Participant-level paired differences and uncertainty estimates are reported rather than treating all repeated meals as independent. The sample is exploratory and is not sufficient to establish long-term weight loss efficacy. Recruitment and data collection require applicable ethical approval and informed consent.
+
+The development phase tunes retrieval weights, matching thresholds, question budgets, and uncertainty rules. Verification includes unit tests for gram-to-serving conversion, missing-value handling, corrections, deduplication, deterministic calculations, and failure of external services. Safety tests include inappropriate restriction requests, missing profile variables, and untrusted retrieved text. Every numerical response should be traceable to a tool output and source record. The planned handover includes source code, reproducible data preparation, README, DESIGN.md, and evaluation scripts. No participant data or empirical performance results are presented here.
+\section{Conclusion}
+% W--Z
+This paper proposes DietSense, a conversational dietary assistant designed to reduce the interaction burden of self-monitoring while preserving nutritional evidence and uncertainty. The three core innovations are natural language interaction, proactive agentic clarification, and data-driven contextual intelligence. The design is particularly oriented toward Taiwanese mixed dishes and everyday ambiguous portion descriptions. By separating language interpretation, evidence retrieval, deterministic calculations, and safety decisions, the architecture offers an auditable alternative to ungrounded nutritional generation. A 500-description benchmark and a 20-participant feasibility study are proposed to assess accuracy, efficiency, usability, and component contributions. The numerical targets remain unverified. Future work includes clinical review of safety policies, validation of local recipe data, multimodal portion estimation, interval calibration, and longer-term evaluation of adherence. The intended contribution is a testable domain agent architecture, not a demonstrated clinical weight-loss intervention.
+\begin{thebibliography}{00}
+\bibitem{who} World Health Organization, ``Obesity and overweight,'' fact sheet. [Online]. Available: \url{https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight}
+\bibitem{burke} L. E. Burke, J. Wang, and M. A. Sevick, ``Self-monitoring in weight loss: A systematic review of the literature,'' J. Amer. Diet. Assoc., vol. 111, no. 1, pp. 92--102, 2011.
+\bibitem{lewis} P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in Adv. Neural Inf. Process. Syst., vol. 33, 2020, pp. 9459--9474.
+\bibitem{yao} S. Yao et al., ``ReAct: Synergizing reasoning and acting in language models,'' in Proc. ICLR, 2023.
+\bibitem{bossard} L. Bossard, M. Guillaumin, and L. Van Gool, ``Food-101: Mining discriminative components with random forests,'' in Proc. ECCV, 2014, pp. 446--461.
+\bibitem{mifflin} M. D. Mifflin et al., ``A new predictive equation for resting energy expenditure in healthy individuals,'' Amer. J. Clin. Nutr., vol. 51, no. 2, pp. 241--247, 1990.
+\bibitem{usda} U.S. Department of Agriculture, ``FoodData Central.'' [Online]. Available: \url{https://fdc.nal.usda.gov/}
+\bibitem{tfda} Taiwan Food and Drug Administration, ``Food composition database.'' [Online]. Available: \url{https://consumer.fda.gov.tw/}
+\bibitem{brooke} J. Brooke, ``SUS: A quick and dirty usability scale,'' in Usability Evaluation in Industry. London, UK: Taylor \& Francis, 1996, pp. 189--194.
+\end{thebibliography}
+\end{document}
